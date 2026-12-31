@@ -3,16 +3,9 @@
 仓库地址：
 https://github.com/Beyond-Formind/privatecinema-multiwindow
 
-仓库是私有的。开始前先确认当前电脑有权限访问该仓库：
-- 检查 `gh auth status` 和 git 凭据；
-- 如果未登录，请让用户完成 GitHub 登录/授权，或提供有该私有仓库读取权限的 token；
-- 不要把任何 token 写入脚本、README、日志、提交或压缩包。
-
-确认授权后，拉取最新的 `main` 分支：
+仓库是公开的，可直接拉取最新的 `main` 分支，无需 GitHub token：
 
 ```bash
-gh repo clone Beyond-Formind/privatecinema-multiwindow
-# 或：
 git clone https://github.com/Beyond-Formind/privatecinema-multiwindow.git
 ```
 
