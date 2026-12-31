@@ -1,0 +1,15 @@
+{
+  "token": "",
+  "port": 8766,
+  "mpv": "/opt/homebrew/bin/mpv",
+  "width": 760,
+  "height": 428,
+  "initial_x": 40,
+  "initial_y": 40,
+  "cascade_step": 40,
+  "cascade_per_row": 4,
+  "allowed_url_prefixes": [
+    "http://192.168.112.43:18000/api/playback/",
+    "http://192.168.112.43:18097/"
+  ]
+}

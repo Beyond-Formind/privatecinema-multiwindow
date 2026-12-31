@@ -1,0 +1,258 @@
+你正在目标电脑上，帮助用户迁移并适配一组 Edge Tampermonkey 用户脚本 + 本地 mpv 多窗助手。请先阅读本提示词、README.md、CONFIGURATION.md 和包内脚本，再开始操作。目标电脑不一定和来源电脑是同一个操作系统。
+
+## 最终目标
+
+在目标电脑上实现以下功能：
+
+1. Amane（http://192.168.112.43:18000）
+   - 片库每张影片卡片有播放按钮。
+   - 详情页海报有播放按钮。
+   - 设置页“播放设置”里有“默认多窗播放”开关。
+   - 关闭开关时，卡片海报内单窗播放、详情保持海报层；开启后片库/详情直接启动系统置顶 mpv 多窗。
+   - 播放层的“多窗”按钮可以打开系统置顶 mpv。
+2. JavdbBuddy（Javdb 全能助手）
+   - Javdb 网站上，Jellyfin 已入库的影片卡片上有“▶ 播放”按钮。
+   - 按钮位于卡片日期/状态行，不在海报封面中央。
+   - 点击直接启动系统置顶 mpv，多张卡片可以同时打开多个窗口。
+3. Jellyfin 网页（http://192.168.112.43:18097）
+   - 每张可播放影片卡片上有“▶ 多窗”按钮。
+   - 按钮位于卡片标题/年份行，不在封面中央。
+   - 点击直接启动系统置顶 mpv。
+4. ThePornDB（https://theporndb.net）
+   - 已入库影片卡片上有“Jellyfin已入库”和“▶ 多窗”按钮。
+   - 播放按钮位于影片标题链接内、入库状态徽章后；只有匹配 Jellyfin 的影片显示。
+   - 点击直接启动系统置顶 mpv，不跳转 Jellyfin 或 ThePornDB 详情页。
+5. 本地多窗助手
+   - 在目标电脑本地监听 127.0.0.1:8766。
+   - 用本机 mpv 打开系统置顶窗口。
+   - 支持同时多个窗口；刷新/关闭 Edge 页面后窗口不受影响。
+   - 随目标电脑登录自动启动。
+6. 所有脚本的多窗助手 token 必须与目标电脑本地助手 config.json 中的 token 一致。
+
+## 来源环境（不是目标电脑）
+
+来源电脑是 macOS，NAS 地址是：
+
+- Amane：http://192.168.112.43:18000
+- Jellyfin：http://192.168.112.43:18097
+- Jellyfin Server 12.4.0，管理员/用户名为 tv；目标电脑上需要重新登录 Jellyfin 网页。
+- Amane 服务端已经有播放源插件 `privatecinema.jellyfin`，同一台 NAS 不需要重新部署。
+- 来源 Mac 的本地助手在 `~/Library/Application Support/AmaneMini/`，LaunchAgent 是 macOS 专用。目标电脑不能直接使用来源 Mac 的启动配置，必须按目标系统重新部署。
+
+## 安全与禁止事项
+
+- **本仓库/压缩包不包含任何敏感 token、API Key、SSH 密码或浏览器 profile。不要从压缩包中寻找这些值。**
+- 不要打印、回显或写入未知的 token/API Key/密码到聊天、日志、脚本源码、README、prompt 或压缩包。
+- 不要使用来源 Mac 的 `.ssh` 里的东西；本仓库/包也没有。
+- 不要把 token 写死在用户脚本源码里；必须通过 Tampermonkey GM 存储、脚本菜单或配置读取。
+- 不要修改 NAS 上的 Amane/Jellyfin 服务端，除非用户明确要求。
+- 不要用上游未定制版 JavdbBuddy 替换包内版本：包内 `javdbbuddy.patched.user.js` 已有 Jellyfin 12 认证适配、Javdb 卡片播放按钮和状态行按钮。
+- 不要用来源 Mac 的 LaunchAgent 原样启动；那是 Mac 专用模板，且路径是来源电脑的。
+- 助手只监听 `127.0.0.1`；不要把端口暴露到局域网。
+- 如果用户环境是 Windows/Linux，不要假设 LaunchAgent 可用。
+
+## 需要先向用户确认/索取
+
+先检查目标电脑环境，再向用户确认以下输入。不要猜 token。
+
+1. 目标电脑操作系统、Edge 安装情况、是否已安装 Tampermonkey。
+2. Python 3 和 mpv 是否已安装；使用的 Python/mpv 绝对路径。
+3. 是否与 NAS 同一局域网，能否访问：
+   - http://192.168.112.43:18000
+   - http://192.168.112.43:18097
+4. Amane API token（或者用户在 Amane 网页登录，由脚本捕获/手动设置）。
+5. Jellyfin API Key（JavdbBuddy 和 ThePornDB 脚本设置需要；Jellyfin 网页卡片脚本可优先用当前网页登录会话）。
+6. 是否允许在目标电脑生成新的 helper token；默认建议生成新的随机 token，不使用来源电脑的 token。
+7. 用户是否需要在目标电脑上使用 Jellyfin 网页登录；需要用户自己在浏览器登录，不要把密码交给脚本。
+
+如果需要重新生成 Jellyfin API Key，指导用户在 Jellyfin 管理后台 API Keys 中创建，并把值只保存到目标电脑的 JavdbBuddy 和 ThePornDB 脚本设置中。不要在本提示词/README/包中记录它。
+
+## 包内文件
+
+- `scripts/amane-poster-play.user.js`
+- `scripts/javdbbuddy.patched.user.js`
+- `scripts/jellyfin-card-play.user.js`
+- `scripts/theporndb刮削.user.js`
+- `helper/amane-mini-helper.py`
+- `helper/config.example.json`
+- `helper/macos/privatecinema.amane-mini-helper.plist.template`
+- `helper/windows/README-WINDOWS.md`
+- `reference/privatecinema.jellyfin/plugin.py`
+- `reference/installer/.install_theporndb_script.js`
+- `reference/jellyfin-web/jf_index.html`
+- `reference/jellyfin-web/jf_main.js`
+- `reference/amane-dom.md`
+- `reference/javdb-card-dom.md`
+- `reference/jellyfin-card-dom.md`
+- `reference/theporndb-card-dom.md`
+- `CONFIGURATION.md`
+
+先读 `CONFIGURATION.md` 获取每个脚本的 GM 键名、权限和配置项。
+
+## 部署步骤
+
+### 第一步：检查目标环境
+
+- 确认操作系统，确定助手必须采用的启动方式：
+  - macOS：LaunchAgent。
+  - Windows：任务计划程序/登录启动。
+  - Linux：systemd 用户服务或桌面登录启动。
+- 确认 Edge 已安装，且 Edge 中已安装并启用 Tampermonkey。
+- 确认 Python 3 可用。
+- 确认 mpv 可用，记录绝对路径，后续写进 helper 的 `config.json`。
+- 确认目标电脑能访问 NAS 两个地址。
+
+### 第二步：部署本地助手
+
+1. 根据操作系统创建目标配置目录：
+   - macOS：`~/Library/Application Support/AmaneMini`
+   - Windows：建议 `%LOCALAPPDATA%\AmaneMini`
+   - Linux：建议 `~/.config/amane-mini`
+2. 复制 `helper/amane-mini-helper.py` 到该目录。
+3. 复制 `helper/config.example.json` 为 `config.json`：
+   - `token`：填入新生成的随机值（例如 Python `secrets.token_hex(24)`）。
+   - `port`：8766。
+   - `mpv`：目标电脑 mpv 的绝对路径。
+   - `width`：760，`height`：428（当前默认窗口尺寸）。
+   - `allowed_url_prefixes`：
+     - `http://192.168.112.43:18000/api/playback/`
+     - `http://192.168.112.43:18097/`
+   - 如果 NAS IP/域名不同，按实际地址修改，并同步所有脚本/参考配置。
+4. 配置登录自启：
+   - macOS：使用 `helper/macos/privatecinema.amane-mini-helper.plist.template`，把 `__PYTHON__`、`__HELPER_SCRIPT__`、`__HELPER_CONFIG__`、`__HELPER_DIR__`、`__LOG_FILE__`、`__HOME__`、`__USER__` 替换成目标电脑真实值；放到当前用户 `~/Library/LaunchAgents/` 后 `launchctl bootstrap gui/$(id -u)`。
+   - Windows：根据 `helper/windows/README-WINDOWS.md`，用任务计划程序在用户登录时启动 Python；确保使用完整 Python/mpv 路径。
+   - Linux：创建 systemd 用户服务，绑定用户登录会话；确保 DISPLAY/WAYLAND 环境可用。
+   - Python 使用 `python3`/`pythonw.exe` 的绝对路径；macOS LaunchAgent 中不要依赖 PATH。
+5. 启动助手并验证：
+   - 用生成的 token 访问 `http://127.0.0.1:8766/health`，应返回 `{"ok": true, "windows": 0}`。
+   - 如果助手启动失败，检查 Python、mpv 路径、config、权限和日志。
+6. 用真实 Amane/Jellyfin 测试流验证助手可以启动 mpv（需要用户 token）：
+   - 至少验证一个窗口能打开，且 `--ontop=yes --ontop-level=system` 生效。
+   - 验证连续启动两个窗口时，两个进程同时存在。
+   - 窗口默认尺寸应为 760×428。
+   - 关闭 Edge 页面后 mpv 窗口仍存在。
+   - 如果 mpv 参数在目标系统不兼容（尤其是 Windows 的 ontop-level），做最小适配并记录。
+7. 不要将来源 Mac 的 helper token 写死到脚本里；需要设置到四个脚本的 GM 存储。
+
+### 第三步：安装 Edge 用户脚本
+
+优先使用 Tampermonkey 界面安装（新建脚本/导入文件），不要盲跑 `reference/installer/.install_theporndb_script.js`：安装器依赖 Node、`level` 和目标 Edge profile 路径，且原环境是 macOS。只有在确认目标 OS、Edge profile 和 Tampermonkey 存储路径后才使用它。
+
+要安装的四个脚本：
+
+- `scripts/amane-poster-play.user.js`（Amane 海报播放 0.4.1）
+- `scripts/javdbbuddy.patched.user.js`（Javdb全能助手 1.0.6）
+- `scripts/jellyfin-card-play.user.js`（Jellyfin 多窗播放 0.1.0）
+- `scripts/theporndb刮削.user.js`（theporndb刮削 0.4.1）
+
+安装后确认：
+
+- Tampermonkey 中四个脚本都已启用。
+- Amane 脚本的匹配地址包含 `http://192.168.112.43:18000/*`。
+- JavdbBuddy 匹配 `*://javdb.com/*`。
+- Jellyfin 脚本匹配 `http://192.168.112.43:18097/*`（如果目标使用私网主机名 `private-cinema-jellyfin:8096`，脚本也包含该匹配）。
+- 脚本的 `@connect 127.0.0.1` 现在会触发 Tampermonkey 权限提示时，选择始终允许此域名；或通过 Tampermonkey 脚本设置/权限列表授权。
+- JavdbBuddy 和 ThePornDB 还需要允许访问 `192.168.112.43`（Jellyfin API）。
+- 如果目标电脑浏览器提示“一个用户脚本试图访问跨源资源”，允许访问 `127.0.0.1`；不要直接拒绝。
+
+### 第四步：配置四个脚本
+
+#### Amane
+
+1. 在目标 Edge 打开 Amane，登录。
+2. Amane 用户脚本菜单：“设置 Amane 令牌”填入 Amane API token（如果登录后脚本已自动捕获，可跳过）。
+3. Amane 用户脚本菜单：“设置多窗助手令牌”填入目标电脑 `config.json` 中的 token。
+4. 打开 `/settings`，确认出现“播放设置 → 默认多窗播放”和“多窗助手：运行中”。
+5. 按用户偏好设置“默认多窗播放”开关；目前来源环境是关闭状态，用户可自行开启。
+6. 不需要修改 NAS 上的服务端插件。
+
+#### JavdbBuddy
+
+1. 在目标 Edge 打开 javdb.com。
+2. 打开 JavdbBuddy 设置对话框，添加 Jellyfin 服务器：
+   - 类型：Jellyfin
+   - 地址：`http://192.168.112.43:18097`
+   - API Key：用户提供的 Jellyfin API Key
+3. 执行全量同步，确认 Jellyfin 入库索引建立成功；要显示播放按钮，Jellyfin 索引里必须有对应番号。
+4. 配置多窗助手 token：
+   - 当前 `javdbbuddy.patched.user.js` 没有独立的“设置多窗助手令牌”菜单。
+   - 最稳妥：在脚本内添加一个 Tampermonkey 菜单命令，调用 `GM_setValue('amane_helper_token', value)`，不要写死 token。参考 Amane/Jellyfin 脚本的 `GM_registerMenuCommand` 写法。
+   - 或者使用 Tampermonkey 的脚本存储编辑功能写入 GM key `amane_helper_token`。不要修改包外上游脚本。
+   - 如果用户使用 Tampermonkey 同步，可直接从来源电脑同步 GM 存储，但注意此时 helper token 必须与目标电脑助手一致。
+5. 确认允许 JavdbBuddy 访问 `127.0.0.1` 和 `192.168.112.43`。
+6. 在 Javdb 搜索或列表页确认 Jellyfin 已入库卡片的“▶ 播放”按钮出现在卡片日期/状态行，不在海报中央；不需要配置开关。
+
+#### Jellyfin 网页卡片
+
+1. 在目标 Edge 打开 Jellyfin 网页并登录。
+2. Jellyfin 脚本菜单“设置多窗助手令牌”填入目标电脑 helper token。
+3. 脚本优先读取 Jellyfin 网页 localStorage 里的 `jellyfin_credentials`；如果当前没有可用会话，可在脚本 GM 中设置 `jellyfin_api_key` 作为 fallback（Jellyfin 后台 API Keys 生成）。
+4. 打开 Jellyfin 首页，确认 Movie/Episode 等可播放卡片有“▶ 多窗”按钮；文件夹/合集卡片不应有。
+5. 按钮由脚本追加到卡片的 `.cardText` 年份/标题行，不能覆盖 `.cardImageContainer` 封面区。若目标 Jellyfin UI 版本不同，参考 `reference/jellyfin-card-dom.md` 和 `reference/jellyfin-web/` 资料适配。
+
+#### ThePornDB
+
+1. 在目标 Edge 打开 https://theporndb.net。
+2. 打开 ThePornDB 脚本的“⚙️ Jellyfin 设置”：
+   - Jellyfin 地址：`http://192.168.112.43:18097`
+   - API Key：用户提供的 Jellyfin API Key
+   - 多窗助手令牌：目标电脑 helper token
+   - 保存并同步，确认媒体库条数大于 0。
+3. 可以用 Tampermonkey 菜单“▶ 设置多窗助手令牌”单独更新 helper token。
+4. 确认 Tampermonkey 已允许 ThePornDB 脚本访问 `127.0.0.1` 和 `192.168.112.43`。
+5. 打开有 Jellyfin 已入库影片的 ThePornDB 列表/搜索页，确认影片标题前有“Jellyfin已入库”和“▶ 多窗”；未入库影片不显示多窗按钮。
+6. 点击“▶ 多窗”确认直接打开 mpv，且 ThePornDB 页面不跳转到详情页或 Jellyfin。
+7. 注意：ThePornDB 脚本 0.4.1 已移除源码中的默认 Jellyfin API Key，不能依赖默认值；目标电脑必须通过设置页或 GM 存储填写 API Key。
+8. ThePornDB 的 Jellyfin 媒体库缓存键是 `tpd_jf_library`；只有同步成功后，已入库影片才会出现状态和多窗按钮。
+
+### 第五步：端到端验证
+
+必须实际验证，不只是看脚本已安装：
+
+1. 助手 `/health` 返回 200；`/status` 初始为空。
+2. Amane 设置页“多窗助手”显示运行中；`默认多窗播放` 开关状态与预期一致。
+3. Amane 片库卡片有播放按钮；关闭开关时卡片内打开海报播放层；点击“多窗”能打开 mpv 且页面不应跳转到详情页。
+4. Amane 详情页海报播放按钮可用；播放层只有关闭和多窗，没有小窗/画中画按钮。
+5. 打开默认多窗后，从 Amane 片库/详情播放直接打开 mpv。
+6. 连续点击两张不同卡片，确认同时存在两个 mpv 窗口。
+7. 刷新/关闭 Edge 页面后，已打开的 mpv 窗口仍保留。
+8. Javdb 已入库卡片上的“▶ 播放”位于状态行；点击打开 mpv，其他卡片可继续打开多个窗口。
+9. Jellyfin 网页 Movie 卡片上的“▶ 多窗”位于标题/年份行；点击打开 mpv；文件夹卡片无按钮。
+10. ThePornDB 已入库卡片的“▶ 多窗”位于标题链接内、状态徽章之后；点击打开 mpv；未入库卡片不显示按钮；页面不跳转。
+11. 检查窗口尺寸、系统置顶、多个窗口和页面刷新后的持久性。
+12. 最后确认所有脚本 GM 里都有 helper token；Jellyfin API Key 只存在 JavdbBuddy 和 ThePornDB 配置/GM；Amane token 只存在 Amane 脚本 GM。
+13. 助手 token 不能出现在浏览器页面源码、打包文件或日志输出中。
+
+### 第六步：交付说明
+
+完成后向用户报告：
+
+- 目标操作系统和安装的依赖。
+- 四个脚本的名称、版本、是否启用。
+- 助手安装路径、配置路径、启动方式、监听地址。
+- 哪些 token 由用户提供；不要输出值。
+- 已完成的验证结果。
+- 若有未解决的环境差异（Windows/Linux 的 ontop、路径、mpv 参数），明确列出。
+
+## 重要实现约束/已知细节
+
+- 助手接口是 `POST http://127.0.0.1:8766/play`，请求头：
+  - `Content-Type: application/json`
+  - `X-Amane-Helper-Token: <config.json token>`
+- 请求体字段：`url`、`headers`（如 Authorization）、`title`、`start`、`key`。
+- 助手会以 `--ontop=yes --ontop-level=system` 启动 mpv，并使用配置窗口尺寸。
+- 脚本里共享的 GM key 是 `amane_helper_token`；JavdbBuddy 的当前版本没有 UI 入口，需补菜单或用 GM 存储。
+- Amane 的 Jellyfin 插件 `privatecinema.jellyfin` 是 NAS 服务端插件，不是浏览器脚本；目标电脑上通常不用安装，除非 NAS 插件丢失。
+- ThePornDB 脚本通过标题、番号、站点、演员、日期、时长、标签和简介等做 Jellyfin 匹配；匹配依赖 `tpd_jf_library` 缓存。0.4.1 的播放按钮在标题链接内、状态徽章后。
+- ThePornDB 0.4.1 源码不再包含默认 Jellyfin API Key；安装后需要重新在设置页填写，否则媒体库同步会提示 API Key 为空。
+- 目标电脑必须能直接访问 NAS；如果使用不同 IP/域名，必须同步修改：
+  - 四个脚本的匹配地址/常量
+  - helper 的 `allowed_url_prefixes`
+  - JavdbBuddy / ThePornDB 的 Jellyfin 服务器配置
+  - 文档说明
+- `javdbbuddy.patched.user.js` 依赖 CDN 上的 `md5`、`Preact` 和 `GM_xmlhttpRequest` 包装脚本，目标 Edge 需要能访问这些 CDN。
+- 不要覆盖来源包里的任何文件；在目标电脑解压后适配。
+- 若目标电脑不是 macOS，不要强行使用 macOS LaunchAgent；按对应系统生成自启。
+- 遇到不确定的 token、路径或系统权限时，先向用户确认，不要自行猜测或把敏感信息打印出来。
+
+现在请开始执行：先输出目标环境检查结果和待确认信息清单；在用户给出必要 token 后，完成安装、配置和端到端验证。

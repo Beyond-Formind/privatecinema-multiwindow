@@ -1,0 +1,34 @@
+你正在目标电脑上。请从 GitHub 仓库获取最新代码，并按仓库中的部署提示完成适配。
+
+仓库地址：
+https://github.com/Beyond-Formind/privatecinema-multiwindow
+
+仓库是私有的。开始前先确认当前电脑有权限访问该仓库：
+- 检查 `gh auth status` 和 git 凭据；
+- 如果未登录，请让用户完成 GitHub 登录/授权，或提供有该私有仓库读取权限的 token；
+- 不要把任何 token 写入脚本、README、日志、提交或压缩包。
+
+确认授权后，拉取最新的 `main` 分支：
+
+```bash
+gh repo clone Beyond-Formind/privatecinema-multiwindow
+# 或：
+git clone https://github.com/Beyond-Formind/privatecinema-multiwindow.git
+```
+
+进入仓库目录后，先阅读：
+
+- `README.md`
+- `prompt.txt`
+- `CONFIGURATION.md`
+
+然后严格按 `prompt.txt` 中的步骤，在目标电脑上完成安装、配置和端到端验证。不要使用旧的压缩包或旧缓存，以当前 `main` 分支最新代码为准。
+
+仓库中已经包含：
+- Amane、JavdbBuddy、Jellyfin、ThePornDB 的用户脚本
+- 本地多窗助手及配置模板
+- macOS/Windows 自启说明
+- Jellyfin 服务端插件参考资料
+- 适配所需的 DOM 文档
+
+目标电脑需要向用户索取或生成的具体 token/API Key 见 `prompt.txt` 和 `CONFIGURATION.md`；不要从仓库中猜测或复制来源电脑的敏感信息。

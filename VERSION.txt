@@ -1,0 +1,7 @@
+amane-poster-play.user.js 0.4.1
+javdbbuddy.patched.user.js 1.0.6
+jellyfin-card-play.user.js 0.1.0
+theporndb刮削.user.js 0.4.1
+amane-mini-helper.py (source snapshot; no version header)
+privatecinema.jellyfin/plugin.py (server reference)
+theporndb-card-dom.md (reference)
